@@ -40,7 +40,6 @@ public class Login {
     private Utils utils;
     private ProgressBar loadingBar;
     private TextView loadingText;
-    private boolean isSettingsVisible = false;
 
     private LinearLayout rootContainer, card;
     private LinearLayout scrollContent;
@@ -50,9 +49,6 @@ public class Login {
     private Button pasteButton;
     private Button loginButton;
     private TextView title, subtitle;
-    private LinearLayout settingsLayout;
-    private Switch suToggle;
-    private TextView suLabel;
     public native void sendOwnerIDToNative(String ownerId);
 
     public static Context globalContext;
@@ -285,59 +281,6 @@ public class Login {
         }
         subtitle.setPadding(0, utils.FixDP(2), 0, utils.FixDP(14));
         card.addView(subtitle);
-
-        // --- 1.4 Settings Layout (Root Bypass - hidden until login) ---
-        settingsLayout = new LinearLayout(context);
-        settingsLayout.setOrientation(LinearLayout.VERTICAL);
-        settingsLayout.setVisibility(View.GONE);
-
-        GradientDrawable settingsCardBg = new GradientDrawable();
-        settingsCardBg.setColor(Color.parseColor("#151724"));
-        settingsCardBg.setCornerRadius(utils.FixDP(12));
-        settingsCardBg.setStroke(utils.FixDP(1), Color.parseColor("#2D3147"));
-        settingsLayout.setBackground(settingsCardBg);
-        settingsLayout.setPadding(utils.FixDP(12), utils.FixDP(8), utils.FixDP(12), utils.FixDP(8));
-
-        LinearLayout.LayoutParams settingsCardParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        settingsCardParams.setMargins(0, 0, 0, utils.FixDP(10));
-        settingsLayout.setLayoutParams(settingsCardParams);
-
-        LinearLayout suRow = new LinearLayout(context);
-        suRow.setOrientation(LinearLayout.HORIZONTAL);
-        suRow.setGravity(Gravity.CENTER_VERTICAL);
-        suRow.setPadding(0, utils.FixDP(4), 0, utils.FixDP(4));
-
-        suLabel = new TextView(context);
-        suLabel.setText("⚡ ENABLE ROOT BYPASS");
-        suLabel.setTypeface(Typeface.DEFAULT_BOLD);
-        suLabel.setTextSize(13);
-        suLabel.setTextColor(Color.WHITE);
-        suLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-
-        suToggle = new Switch(context);
-        suToggle.setChecked(isSuRenamed());
-        suToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            triggerHaptic(25);
-            String from = isChecked ? "/system/xbin/su" : "/system/xbin/su1";
-            String to = isChecked ? "/system/xbin/su1" : "/system/xbin/su";
-            try {
-                Process process = Runtime.getRuntime().exec(isChecked ? "su" : "su1");
-                process.getOutputStream().write(("mount -o remount,rw /system\n").getBytes());
-                process.getOutputStream().write(("mv " + from + " " + to + "\n").getBytes());
-                process.getOutputStream().write("exit\n".getBytes());
-                process.getOutputStream().flush();
-                process.waitFor();
-                showToast("BYPASS ROOT " + (isChecked ? "SUCCESSFUL" : "DISABLED"));
-            } catch (Exception e) {
-                showToast("ROOT FAILED: " + e.getMessage());
-            }
-        });
-
-        suRow.addView(suLabel);
-        suRow.addView(suToggle);
-        settingsLayout.addView(suRow);
-        card.addView(settingsLayout);
 
         // --- 1.5 Futuristic License Key Input Container ---
         inputContainer = new LinearLayout(context);
@@ -1065,7 +1008,6 @@ public class Login {
 
                     new Handler(Looper.getMainLooper()).post(() -> {
                         triggerHaptic(50);
-                        isSettingsVisible = true;
                         showGameSelectorScreen();
                     });
 
@@ -1194,15 +1136,6 @@ public class Login {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         maxLp.setMargins(0, 0, 0, utils.FixDP(14));
         selectorContainer.addView(maxCard, maxLp);
-
-        // --- Root Bypass Card ---
-        if (settingsLayout != null) {
-            if (settingsLayout.getParent() instanceof ViewGroup) {
-                ((ViewGroup) settingsLayout.getParent()).removeView(settingsLayout);
-            }
-            settingsLayout.setVisibility(View.VISIBLE);
-            selectorContainer.addView(settingsLayout);
-        }
 
         // --- Bottom Refresh / Switch Key Row ---
         LinearLayout bottomRow = new LinearLayout(context);
@@ -1507,10 +1440,6 @@ public class Login {
         }
         String combined = rawHwid + "-vip-panel-hwid-secure";
         return combined.substring(0, Math.max(20, combined.length()));
-    }
-
-    private boolean isSuRenamed() {
-        return !new java.io.File("/system/xbin/su").exists();
     }
 
     private void showNoticeIfAvailable() {

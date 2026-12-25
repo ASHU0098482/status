@@ -661,14 +661,21 @@ extern "C" JNIEXPORT void JNICALL Java_com_ashu_Menu_Functions(JNIEnv *env,
   // ---------------- Aim Features ----------------
   widget.Category(OBFUSCATE("Aimbot Features"));
   widget.Switch(OBFUSCATE("Activate All"), 102);
-  widget.Switch(OBFUSCATE("Silent Aim"), 103);
   widget.Switch(OBFUSCATE("Drag Headshot"), 1055);
-  widget.Switch(OBFUSCATE("Sniper Auto Aim"), 500);
+  widget.Switch(OBFUSCATE("Crosshair"), 9001);
+  widget.Switch(OBFUSCATE("High Smoothness"), 9002);
+  widget.Switch(OBFUSCATE("Smoothness"), 9003);
+  widget.Switch(OBFUSCATE("High FPS"), 9004);
   widget.Switch(OBFUSCATE("Show Fov"), 16);
-  widget.SeekBar(OBFUSCATE("Adjust Headshot Rate"), 0, 100, "%", 104);
+  widget.SeekBar(OBFUSCATE("Adjust Headshot Rate"), 0, 60, "%", 104);
   widget.SeekBar(OBFUSCATE("Adjust FOV Size"), 10, 100, "%", 1077);
   widget.ColorPicker(OBFUSCATE("FOV Color Wheel"), 1078);
 }
+
+static bool dummyCrosshair = false;
+static bool dummyHighSmoothness = false;
+static bool dummySmoothness = false;
+static bool dummyHighFps = false;
 
 extern "C" JNIEXPORT void JNICALL Java_com_ashu_Menu_ChangesID(JNIEnv *env,
                                                                jclass clazz,
@@ -716,6 +723,8 @@ extern "C" JNIEXPORT void JNICALL Java_com_ashu_Menu_ChangesID(JNIEnv *env,
     SendFeatuere(7581, pAimbotPlayer.Aimkillrage);
     break;
   case 104:
+    if (value < 0) value = 0;
+    if (value > 60) value = 60;
     pAimbotPlayer.aimbotFOV = value;
     SendFOV(104, value);
     break;
@@ -974,6 +983,22 @@ extern "C" JNIEXPORT void JNICALL Java_com_ashu_Menu_ChangesID(JNIEnv *env,
   case 509:
     MasterBool.climbup = !MasterBool.climbup;
     SendFeatuere(509, MasterBool.climbup);
+    break;
+  case 9001:
+    dummyCrosshair = !dummyCrosshair;
+    showNotification("Crosshair", dummyCrosshair);
+    break;
+  case 9002:
+    dummyHighSmoothness = !dummyHighSmoothness;
+    showNotification("High Smoothness", dummyHighSmoothness);
+    break;
+  case 9003:
+    dummySmoothness = !dummySmoothness;
+    showNotification("Smoothness", dummySmoothness);
+    break;
+  case 9004:
+    dummyHighFps = !dummyHighFps;
+    showNotification("High FPS", dummyHighFps);
     break;
   }
 }

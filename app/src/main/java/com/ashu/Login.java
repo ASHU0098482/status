@@ -45,6 +45,7 @@ public class Login {
     private LinearLayout scrollContent;
     private LinearLayout inputContainer;
     private boolean isMenuStarted = false;
+    private int subscriptionDaysLeft = -1;
     private EditText inputLicense;
     private Button pasteButton;
     private Button loginButton;
@@ -999,6 +1000,7 @@ public class Login {
                 JSONObject loginRes = sendRequest(loginUrl);
 
                 if (loginRes.getBoolean("success")) {
+                    subscriptionDaysLeft = extractDaysLeft(loginRes);
                     sendOwnerIDToNative(RemoteConfig.keyauthOwnerId);
                     context.getSharedPreferences("ASHUPrefs", Context.MODE_PRIVATE)
                             .edit().putString("saved_license", licenseKey).apply();
@@ -1017,6 +1019,147 @@ public class Login {
                 postError("❌ Error: " + e.getMessage());
             }
         }).start();
+    }
+
+    private int extractDaysLeft(JSONObject loginRes) {
+        if (loginRes == null) {
+            return -1;
+        }
+        try {
+            JSONObject info = loginRes.optJSONObject("info");
+            if (info == null) {
+                return -1;
+            }
+            org.json.JSONArray subs = info.optJSONArray("subscriptions");
+            if (subs == null || subs.length() == 0) {
+                return -1;
+            }
+            JSONObject sub = subs.optJSONObject(0);
+            if (sub == null) {
+                return -1;
+            }
+            long timeLeftSec = sub.optLong("timeleft", 0L);
+            if (timeLeftSec <= 0L) {
+                String expiryStr = sub.optString("expiry", "").trim();
+                if (!expiryStr.isEmpty()) {
+                    try {
+                        long expiryEpoch = Long.parseLong(expiryStr);
+                        long nowSec = System.currentTimeMillis() / 1000L;
+                        timeLeftSec = expiryEpoch - nowSec;
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+            if (timeLeftSec > 0L) {
+                long days = timeLeftSec / 86400L;
+                if (days <= 0L) {
+                    days = 1L;
+                }
+                return days > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) days;
+            }
+        } catch (Exception ignored) {}
+        return -1;
+    }
+
+    private LinearLayout buildSubscriptionBadgeCard(int daysLeft, Typeface customFont) {
+        LinearLayout subCard = new LinearLayout(context);
+        subCard.setOrientation(LinearLayout.VERTICAL);
+        subCard.setPadding(utils.FixDP(14), utils.FixDP(12), utils.FixDP(14), utils.FixDP(12));
+
+        GradientDrawable cardBg = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] { Color.parseColor("#EE141522"), Color.parseColor("#F41C160C") }
+        );
+        cardBg.setCornerRadius(utils.FixDP(16));
+        cardBg.setStroke(utils.FixDP(1.2f), Color.parseColor("#77FFB800"));
+        subCard.setBackground(cardBg);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            subCard.setElevation(utils.FixDP(6));
+        }
+
+        LinearLayout topRow = new LinearLayout(context);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView labelTv = new TextView(context);
+        labelTv.setText("SUBSCRIPTION VALIDITY");
+        labelTv.setTextColor(Color.parseColor("#94A3B8"));
+        labelTv.setTextSize(9.5f);
+        labelTv.setTypeface(Typeface.DEFAULT_BOLD);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            labelTv.setLetterSpacing(0.10f);
+        }
+        topRow.addView(labelTv, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        final boolean isLifetime = daysLeft > 36500;
+        TextView tierBadge = new TextView(context);
+        tierBadge.setText(isLifetime ? "✦ LIFETIME" : "VIP LICENSE");
+        tierBadge.setTextColor(Color.parseColor(isLifetime ? "#FFD700" : "#00E676"));
+        tierBadge.setTextSize(9.5f);
+        tierBadge.setTypeface(Typeface.DEFAULT_BOLD);
+        GradientDrawable tierBg = new GradientDrawable();
+        tierBg.setColor(Color.parseColor(isLifetime ? "#26FFB800" : "#1A00E676"));
+        tierBg.setCornerRadius(utils.FixDP(20));
+        tierBg.setStroke(utils.FixDP(1f), Color.parseColor(isLifetime ? "#88FFB800" : "#5500E676"));
+        tierBadge.setBackground(tierBg);
+        tierBadge.setPadding(utils.FixDP(9), utils.FixDP(3), utils.FixDP(9), utils.FixDP(3));
+        topRow.addView(tierBadge);
+        subCard.addView(topRow);
+
+        String mainText;
+        int mainColor;
+        int progressPct;
+        if (isLifetime) {
+            mainText = "LIFETIME ACCESS";
+            mainColor = Color.parseColor("#FFD700");
+            progressPct = 100;
+        } else if (daysLeft > 0) {
+            mainText = daysLeft + (daysLeft == 1 ? " DAY LEFT" : " DAYS LEFT");
+            mainColor = daysLeft <= 3 ? Color.parseColor("#FB7185") : Color.WHITE;
+            progressPct = Math.min(100, Math.max(10, Math.round((daysLeft / 30f) * 100f)));
+        } else {
+            mainText = "ACTIVE LICENSE";
+            mainColor = Color.parseColor("#00E676");
+            progressPct = 100;
+        }
+
+        TextView daysTv = new TextView(context);
+        daysTv.setText(mainText);
+        daysTv.setTextColor(mainColor);
+        daysTv.setTextSize(19f);
+        daysTv.setTypeface(customFont != null ? customFont : Typeface.DEFAULT_BOLD);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            daysTv.setLetterSpacing(0.06f);
+        }
+        LinearLayout.LayoutParams daysLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        daysLp.setMargins(0, utils.FixDP(6), 0, utils.FixDP(8));
+        subCard.addView(daysTv, daysLp);
+
+        FrameLayout barTrack = new FrameLayout(context);
+        GradientDrawable trackBg = new GradientDrawable();
+        trackBg.setColor(Color.parseColor("#1D2233"));
+        trackBg.setCornerRadius(utils.FixDP(99));
+        barTrack.setBackground(trackBg);
+        LinearLayout.LayoutParams trackLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, utils.FixDP(5));
+        subCard.addView(barTrack, trackLp);
+
+        View barFill = new View(context);
+        GradientDrawable fillBg = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] {
+                        Color.parseColor("#FFB800"),
+                        Color.parseColor(isLifetime ? "#00E676" : "#FF8C00")
+                }
+        );
+        fillBg.setCornerRadius(utils.FixDP(99));
+        barFill.setBackground(fillBg);
+        int fillWidth = utils.FixDP(Math.max(24, (int) (298 * (progressPct / 100f))));
+        barTrack.addView(barFill, new FrameLayout.LayoutParams(
+                fillWidth, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        return subCard;
     }
 
     private void showGameSelectorScreen() {
@@ -1085,6 +1228,13 @@ public class Login {
         headerRow.addView(readyBadge);
 
         selectorContainer.addView(headerRow, headerLp);
+
+        // --- Subscription Days Left / Lifetime Card ---
+        LinearLayout subCard = buildSubscriptionBadgeCard(subscriptionDaysLeft, customGamingFont);
+        LinearLayout.LayoutParams subCardLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subCardLp.setMargins(0, 0, 0, utils.FixDP(14));
+        selectorContainer.addView(subCard, subCardLp);
 
         // Detect installed India / MAX packages
         final String[] indiaCandidates = new String[] {

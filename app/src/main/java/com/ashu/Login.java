@@ -427,135 +427,110 @@ public class Login {
         LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, utils.FixDP(48));
         btnParams.gravity = Gravity.CENTER_HORIZONTAL;
-        btnParams.setMargins(0, utils.FixDP(2), 0, utils.FixDP(10));
+        btnParams.setMargins(0, utils.FixDP(2), 0, utils.FixDP(12));
         loginButton.setLayoutParams(btnParams);
 
         // Interactive touch scale feedback with haptic vibration
         loginButton.setOnTouchListener((v, event) -> {
             if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(80).start();
+                v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).setInterpolator(new DecelerateInterpolator()).start();
                 triggerHaptic(20);
             } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
-                v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(120).start();
+                v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(140).setInterpolator(new DecelerateInterpolator()).start();
             }
             return false;
         });
 
         card.addView(loginButton);
 
-        // --- 1.7 Secondary Action Pill Grid (Online Update) ---
-        LinearLayout actionRow = new LinearLayout(context);
-        actionRow.setOrientation(LinearLayout.HORIZONTAL);
-        actionRow.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams actionRowParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        actionRowParams.setMargins(0, 0, 0, utils.FixDP(8));
-        actionRow.setLayoutParams(actionRowParams);
-
-        Button onlineUpdateBtn = createSecondaryActionButton("🔄 ONLINE UPDATE", v -> {
-            triggerHaptic(20);
-            checkOnlineUpdate();
-        });
-        onlineUpdateBtn.setTextSize(12f);
-        LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, utils.FixDP(42));
-        onlineUpdateBtn.setLayoutParams(updateParams);
-
-        actionRow.addView(onlineUpdateBtn);
-        card.addView(actionRow);
-
-        // --- 1.7b OBB 56 Highlighted Showcase Badge ---
+        // --- 1.7 Static Sleek OBB 56 Showcase Card ---
         final LinearLayout obbBadge = new LinearLayout(context);
         obbBadge.setOrientation(LinearLayout.VERTICAL);
-        obbBadge.setGravity(Gravity.CENTER);
+        obbBadge.setGravity(Gravity.CENTER_VERTICAL);
 
-        // Deep cyber luxury background with glowing neon gold border
         GradientDrawable obbBadgeBg = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[] {
-                        Color.parseColor("#2B1E05"),
-                        Color.parseColor("#3D2A07"),
-                        Color.parseColor("#2B1E05")
+                        Color.parseColor("#16120B"),
+                        Color.parseColor("#211A0E"),
+                        Color.parseColor("#16120B")
                 }
         );
         obbBadgeBg.setCornerRadius(utils.FixDP(14));
-        obbBadgeBg.setStroke(utils.FixDP(1.5f), Color.parseColor("#FFB800"));
+        obbBadgeBg.setStroke(utils.FixDP(1.0f), Color.parseColor("#66FFB800"));
         obbBadge.setBackground(obbBadgeBg);
-        obbBadge.setPadding(utils.FixDP(14), utils.FixDP(8), utils.FixDP(14), utils.FixDP(8));
+        obbBadge.setPadding(utils.FixDP(14), utils.FixDP(10), utils.FixDP(14), utils.FixDP(10));
 
         LinearLayout.LayoutParams obbParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        obbParams.setMargins(0, utils.FixDP(4), 0, utils.FixDP(8));
+        obbParams.setMargins(0, utils.FixDP(2), 0, utils.FixDP(4));
         obbBadge.setLayoutParams(obbParams);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             obbBadge.setElevation(utils.FixDP(4));
         }
 
-        // Header Row: [🔥 NEW TAG] + "OBB 56 PANEL"
+        // Top Row: [OB56] + "OBB 56 PANEL" + [● ACTIVE]
         LinearLayout obbHeaderRow = new LinearLayout(context);
         obbHeaderRow.setOrientation(LinearLayout.HORIZONTAL);
-        obbHeaderRow.setGravity(Gravity.CENTER);
+        obbHeaderRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        // High-impact Fire "NEW" Tag
         TextView newTag = new TextView(context);
-        newTag.setText("🔥 NEW");
-        newTag.setTextColor(Color.WHITE);
+        newTag.setText("OB56");
+        newTag.setTextColor(Color.parseColor("#FFD700"));
         newTag.setTextSize(9.5f);
         newTag.setTypeface(Typeface.DEFAULT_BOLD);
-        GradientDrawable newTagBg = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] { Color.parseColor("#FF416C"), Color.parseColor("#FF4B2B") }
-        );
+        GradientDrawable newTagBg = new GradientDrawable();
+        newTagBg.setColor(Color.parseColor("#26FFB800"));
         newTagBg.setCornerRadius(utils.FixDP(6));
+        newTagBg.setStroke(utils.FixDP(1.0f), Color.parseColor("#88FFB800"));
         newTag.setBackground(newTagBg);
-        newTag.setPadding(utils.FixDP(7), utils.FixDP(2), utils.FixDP(7), utils.FixDP(2));
+        newTag.setPadding(utils.FixDP(7), utils.FixDP(2.5f), utils.FixDP(7), utils.FixDP(2.5f));
         LinearLayout.LayoutParams newTagParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         newTagParams.setMargins(0, 0, utils.FixDP(8), 0);
         newTag.setLayoutParams(newTagParams);
         obbHeaderRow.addView(newTag);
 
-        // Main Showcase Title
         TextView obbTitle = new TextView(context);
         obbTitle.setText("OBB 56 PANEL");
-        obbTitle.setTextColor(Color.parseColor("#FFD700"));
-        obbTitle.setTextSize(15f);
+        obbTitle.setTextColor(Color.parseColor("#F8FAFC"));
+        obbTitle.setTextSize(13.5f);
         obbTitle.setTypeface(customGamingFont != null ? customGamingFont : Typeface.DEFAULT_BOLD);
-        obbTitle.setShadowLayer(16, 0, 0, Color.parseColor("#FFFFB800"));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            obbTitle.setLetterSpacing(0.12f);
+            obbTitle.setLetterSpacing(0.08f);
         }
-        obbHeaderRow.addView(obbTitle);
+        obbHeaderRow.addView(obbTitle, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView activeChip = new TextView(context);
+        activeChip.setText("● ACTIVE");
+        activeChip.setTextColor(Color.parseColor("#00E676"));
+        activeChip.setTextSize(9f);
+        activeChip.setTypeface(Typeface.DEFAULT_BOLD);
+        GradientDrawable activeChipBg = new GradientDrawable();
+        activeChipBg.setColor(Color.parseColor("#1A00E676"));
+        activeChipBg.setCornerRadius(utils.FixDP(20));
+        activeChipBg.setStroke(utils.FixDP(0.8f), Color.parseColor("#5500E676"));
+        activeChip.setBackground(activeChipBg);
+        activeChip.setPadding(utils.FixDP(8), utils.FixDP(2.5f), utils.FixDP(8), utils.FixDP(2.5f));
+        obbHeaderRow.addView(activeChip);
+
         obbBadge.addView(obbHeaderRow);
 
-        // Subtitle Status: ⚡ LATEST UPDATE • 100% SAFE & ACTIVE 🟢
         TextView obbSub = new TextView(context);
-        obbSub.setText("⚡ LATEST UPDATE • 100% SAFE & ACTIVE 🟢");
-        obbSub.setTextColor(Color.parseColor("#00FFA3"));
-        obbSub.setTextSize(10f);
+        obbSub.setText("SAFE & VERIFIED BUILD  •  READY TO INJECT");
+        obbSub.setTextColor(Color.parseColor("#94A3B8"));
+        obbSub.setTextSize(9.5f);
         obbSub.setTypeface(Typeface.DEFAULT_BOLD);
-        obbSub.setGravity(Gravity.CENTER);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             obbSub.setLetterSpacing(0.06f);
         }
         LinearLayout.LayoutParams obbSubParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        obbSubParams.setMargins(0, utils.FixDP(4), 0, 0);
+        obbSubParams.setMargins(0, utils.FixDP(6), 0, 0);
         obbSub.setLayoutParams(obbSubParams);
         obbBadge.addView(obbSub);
-
-        // Continuous breathing scale animation to draw attention
-        ValueAnimator obbAnim = ValueAnimator.ofFloat(0.98f, 1.02f);
-        obbAnim.setDuration(1300);
-        obbAnim.setRepeatMode(ValueAnimator.REVERSE);
-        obbAnim.setRepeatCount(ValueAnimator.INFINITE);
-        obbAnim.addUpdateListener(anim -> {
-            float s = (float) anim.getAnimatedValue();
-            obbBadge.setScaleX(s);
-            obbBadge.setScaleY(s);
-        });
-        obbAnim.start();
 
         card.addView(obbBadge);
 
@@ -628,19 +603,36 @@ public class Login {
         scrollContent.addView(card);
         scrollView.addView(scrollContent);
 
-        // Card entrance animation with smooth overshoot
+        // Card + staggered children smooth entrance animations
         card.setAlpha(0f);
-        card.setScaleX(0.94f);
-        card.setScaleY(0.94f);
-        card.setTranslationY(utils.FixDP(30));
+        card.setScaleX(0.96f);
+        card.setScaleY(0.96f);
+        card.setTranslationY(utils.FixDP(24));
         card.animate()
                 .alpha(1f)
                 .scaleX(1.0f)
                 .scaleY(1.0f)
                 .translationY(0)
-                .setDuration(650)
-                .setInterpolator(new OvershootInterpolator(1.1f))
+                .setDuration(520)
+                .setInterpolator(new DecelerateInterpolator(1.8f))
                 .start();
+
+        View[] staggeredChildren = new View[] {
+                vipBadge, logoRing, titleLayout, subtitle, inputContainer, loginButton, obbBadge
+        };
+        for (int idx = 0; idx < staggeredChildren.length; idx++) {
+            View child = staggeredChildren[idx];
+            if (child == null) continue;
+            child.setAlpha(0f);
+            child.setTranslationY(utils.FixDP(12));
+            child.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(380)
+                    .setStartDelay(80L + (idx * 55L))
+                    .setInterpolator(new DecelerateInterpolator(1.5f))
+                    .start();
+        }
 
         boolean hasBackground = RemoteConfig.backgroundUrl != null && !RemoteConfig.backgroundUrl.isEmpty();
 
@@ -667,7 +659,13 @@ public class Login {
 
             com.bumptech.glide.Glide.with(context).load(RemoteConfig.backgroundUrl).into(backgroundView);
         } else {
-            rootContainer.addView(scrollView);
+            FrameLayout rootFrame = new FrameLayout(context);
+            rootFrame.setLayoutParams(new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            rootFrame.addView(new CyberAuraBackdrop(context), new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            rootFrame.addView(scrollView);
+            rootContainer.addView(rootFrame);
         }
 
         ((Activity) context).setContentView(rootContainer);
@@ -1384,6 +1382,108 @@ public class Login {
         }
 
         showToast("Unable to launch " + displayName + ".");
+    }
+
+    private static final class CyberAuraBackdrop extends View {
+        private final android.graphics.Paint bgPaint = new android.graphics.Paint();
+        private final android.graphics.Paint auraPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint gridPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint particlePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private float phase = 0f;
+        private ValueAnimator animator;
+
+        CyberAuraBackdrop(Context ctx) {
+            super(ctx);
+            gridPaint.setColor(0x0DFFB800);
+            gridPaint.setStrokeWidth(1.0f);
+            gridPaint.setStyle(android.graphics.Paint.Style.STROKE);
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (animator == null) {
+                animator = ValueAnimator.ofFloat(0f, 1f);
+                animator.setDuration(10000);
+                animator.setRepeatCount(ValueAnimator.INFINITE);
+                animator.setRepeatMode(ValueAnimator.RESTART);
+                animator.setInterpolator(new android.view.animation.LinearInterpolator());
+                animator.addUpdateListener(anim -> {
+                    phase = (float) anim.getAnimatedValue();
+                    invalidate();
+                });
+            }
+            if (!animator.isRunning()) {
+                animator.start();
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (animator != null) {
+                animator.cancel();
+            }
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) return;
+
+            bgPaint.setShader(new android.graphics.LinearGradient(
+                    0f, 0f, w * 0.35f, h,
+                    new int[]{0xFF06070C, 0xFF0C0E18, 0xFF07080D},
+                    new float[]{0f, 0.5f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, w, h, bgPaint);
+
+            double angle = phase * Math.PI * 2.0;
+            float dx = (float) Math.sin(angle) * w * 0.045f;
+            float dy = (float) Math.cos(angle) * h * 0.035f;
+
+            // Top-right Golden Ambient Aura
+            float cx1 = w * 0.85f + dx;
+            float cy1 = h * 0.16f + dy;
+            float r1 = Math.max(w, h) * 0.52f;
+            auraPaint.setShader(new android.graphics.RadialGradient(
+                    cx1, cy1, r1,
+                    new int[]{0x26FFB800, 0x0BFF8C00, 0x00000000},
+                    new float[]{0f, 0.45f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawCircle(cx1, cy1, r1, auraPaint);
+
+            // Bottom-left Deep Indigo Aura
+            float cx2 = w * 0.14f - dx;
+            float cy2 = h * 0.84f - dy;
+            float r2 = Math.max(w, h) * 0.55f;
+            auraPaint.setShader(new android.graphics.RadialGradient(
+                    cx2, cy2, r2,
+                    new int[]{0x246366F1, 0x0A38BDF8, 0x00000000},
+                    new float[]{0f, 0.45f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawCircle(cx2, cy2, r2, auraPaint);
+
+            float density = getResources().getDisplayMetrics().density;
+            float step = 46f * density;
+            for (float x = step * 0.5f; x < w; x += step) {
+                canvas.drawLine(x, 0f, x, h, gridPaint);
+            }
+            for (float y = step * 0.5f; y < h; y += step) {
+                canvas.drawLine(0f, y, w, y, gridPaint);
+            }
+
+            // Drifting golden/cyan ambient micro-particles
+            for (int i = 0; i < 14; i++) {
+                float px = ((i * 197 + 53) % 100) / 100f * w;
+                float py = ((((i * 271 + 29) % 100) / 100f) + (1.0f - phase * (0.22f + (i % 3) * 0.07f))) % 1.0f * h;
+                float pulse = 0.4f + 0.6f * (float) Math.sin(angle + i);
+                particlePaint.setColor(i % 2 == 0 ? 0xFFFFB800 : 0xFF38BDF8);
+                particlePaint.setAlpha((int) (35 + 70 * pulse));
+                canvas.drawCircle(px, py, (1.2f + (i % 2) * 0.7f) * density, particlePaint);
+            }
+        }
     }
 
     private void setStatus(String message, int color, boolean showProgress) {

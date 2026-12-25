@@ -689,6 +689,50 @@ public class Menu {
         } catch (Exception ignored) {}
     }
 
+    private static android.media.MediaPlayer activeMediaPlayer;
+
+    public static void playActivateSound() {
+        if (context == null) return;
+        final Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            try {
+                if (activeMediaPlayer != null) {
+                    try {
+                        if (activeMediaPlayer.isPlaying()) {
+                            activeMediaPlayer.stop();
+                        }
+                        activeMediaPlayer.release();
+                    } catch (Exception ignored) {}
+                    activeMediaPlayer = null;
+                }
+                android.media.MediaPlayer mp = android.media.MediaPlayer.create(appCtx, R.raw.activate_sound);
+                if (mp != null) {
+                    activeMediaPlayer = mp;
+                    mp.setOnCompletionListener(player -> {
+                        try {
+                            player.release();
+                        } catch (Exception ignored) {}
+                        if (activeMediaPlayer == player) {
+                            activeMediaPlayer = null;
+                        }
+                    });
+                    mp.setOnErrorListener((player, what, extra) -> {
+                        try {
+                            player.release();
+                        } catch (Exception ignored) {}
+                        if (activeMediaPlayer == player) {
+                            activeMediaPlayer = null;
+                        }
+                        return true;
+                    });
+                    mp.start();
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+    }
+
     public static void vibrateMasterActivate() {
         if (context == null) return;
         try {
@@ -803,6 +847,7 @@ public class Menu {
                 setFeaturesLocked(isChecked);
                 if (isChecked) {
                     vibrateMasterActivate();
+                    playActivateSound();
                 }
             }
 

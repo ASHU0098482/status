@@ -664,7 +664,6 @@ extern "C" JNIEXPORT void JNICALL Java_com_ashu_Menu_Functions(JNIEnv *env,
   widget.Switch(OBFUSCATE("Drag Headshot"), 1055);
   widget.Switch(OBFUSCATE("Crosshair"), 9001);
   widget.Switch(OBFUSCATE("High Smoothness"), 9002);
-  widget.Switch(OBFUSCATE("Smoothness"), 9003);
   widget.Switch(OBFUSCATE("High FPS"), 9004);
   widget.Switch(OBFUSCATE("Show Fov"), 16);
   widget.SeekBar(OBFUSCATE("Adjust Headshot Rate"), 0, 60, "%", 104);
@@ -674,7 +673,6 @@ extern "C" JNIEXPORT void JNICALL Java_com_ashu_Menu_Functions(JNIEnv *env,
 
 static bool dummyCrosshair = false;
 static bool dummyHighSmoothness = false;
-static bool dummySmoothness = false;
 static bool dummyHighFps = false;
 
 extern "C" JNIEXPORT void JNICALL Java_com_ashu_Menu_ChangesID(JNIEnv *env,
@@ -992,10 +990,6 @@ extern "C" JNIEXPORT void JNICALL Java_com_ashu_Menu_ChangesID(JNIEnv *env,
     dummyHighSmoothness = !dummyHighSmoothness;
     showNotification("High Smoothness", dummyHighSmoothness);
     break;
-  case 9003:
-    dummySmoothness = !dummySmoothness;
-    showNotification("Smoothness", dummySmoothness);
-    break;
   case 9004:
     dummyHighFps = !dummyHighFps;
     showNotification("High FPS", dummyHighFps);
@@ -1101,6 +1095,69 @@ extern "C" JNIEXPORT void JNICALL Java_com_ashu_Menu_OnDrawLoad(
           tickColor, tickThick,
           Vector2(screenCenter.X, screenCenter.Y + tickGap),
           Vector2(screenCenter.X, screenCenter.Y + tickGap + tickLen));
+    }
+
+    // --- Real Center Tactical Crosshair ---
+    if (dummyCrosshair) {
+      Vector2 screenCenter((float)draw.getWidth() / 2.0f,
+                           (float)draw.getHeight() / 2.0f);
+
+      Color crossColor(0, 255, 136, 255); // Crisp Neon Green default
+      if (fovColorMode == 1) {
+        float hue = fmod((float)(currentTime % 3000) / 3000.0f, 1.0f);
+        crossColor = FromHSB(hue, 1.0f, 1.0f);
+      } else if (fovColorMode == 2) {
+        int a = (fovCustomColor >> 24) & 0xFF;
+        int r = (fovCustomColor >> 16) & 0xFF;
+        int g = (fovCustomColor >> 8) & 0xFF;
+        int b = fovCustomColor & 0xFF;
+        if (a == 0)
+          a = 255;
+        crossColor = Color(r, g, b, a);
+      }
+
+      float armGap = 8.0f;
+      float armLen = 16.0f;
+      float outlineThick = 4.6f;
+      float coreThick = 2.4f;
+      Color outlineColor(0, 0, 0, 220);
+
+      // Subtle outer precision ring
+      draw.DrawCircle(Color(0, 0, 0, 140), 3.0f, screenCenter, 18.0f);
+      draw.DrawCircle(Color(crossColor.r, crossColor.g, crossColor.b, 175),
+                      1.5f, screenCenter, 18.0f);
+
+      // Dark outline for high contrast on all backgrounds
+      draw.DrawLine(outlineColor, outlineThick,
+                    Vector2(screenCenter.X - armGap - armLen - 1.0f, screenCenter.Y),
+                    Vector2(screenCenter.X - armGap + 1.0f, screenCenter.Y));
+      draw.DrawLine(outlineColor, outlineThick,
+                    Vector2(screenCenter.X + armGap - 1.0f, screenCenter.Y),
+                    Vector2(screenCenter.X + armGap + armLen + 1.0f, screenCenter.Y));
+      draw.DrawLine(outlineColor, outlineThick,
+                    Vector2(screenCenter.X, screenCenter.Y - armGap - armLen - 1.0f),
+                    Vector2(screenCenter.X, screenCenter.Y - armGap + 1.0f));
+      draw.DrawLine(outlineColor, outlineThick,
+                    Vector2(screenCenter.X, screenCenter.Y + armGap - 1.0f),
+                    Vector2(screenCenter.X, screenCenter.Y + armGap + armLen + 1.0f));
+
+      // Bright colored crosshair arms
+      draw.DrawLine(crossColor, coreThick,
+                    Vector2(screenCenter.X - armGap - armLen, screenCenter.Y),
+                    Vector2(screenCenter.X - armGap, screenCenter.Y));
+      draw.DrawLine(crossColor, coreThick,
+                    Vector2(screenCenter.X + armGap, screenCenter.Y),
+                    Vector2(screenCenter.X + armGap + armLen, screenCenter.Y));
+      draw.DrawLine(crossColor, coreThick,
+                    Vector2(screenCenter.X, screenCenter.Y - armGap - armLen),
+                    Vector2(screenCenter.X, screenCenter.Y - armGap));
+      draw.DrawLine(crossColor, coreThick,
+                    Vector2(screenCenter.X, screenCenter.Y + armGap),
+                    Vector2(screenCenter.X, screenCenter.Y + armGap + armLen));
+
+      // Pinpoint center aiming dot
+      draw.DrawFilledCircle(outlineColor, screenCenter, 3.2f);
+      draw.DrawFilledCircle(Color(255, 45, 45, 255), screenCenter, 2.0f);
     }
 
     // --- 4-Second Activation Loading Sequence with Checkmark, GOOD TO GO &

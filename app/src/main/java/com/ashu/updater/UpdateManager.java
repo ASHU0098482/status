@@ -109,11 +109,133 @@ public class UpdateManager {
         }
     }
 
+    public interface ProgressCallback {
+        void onProgress(int percent, long downloadedKb, long totalKb);
+    }
+
+    public interface InAppUpdateCallback {
+        void onProgress(int percent, long downloadedKb, long totalKb);
+        void onStatus(String message);
+        void onPermissionRequired(File readyApk);
+        void onInstallLaunched();
+        void onError(String message);
+    }
+
     /**
      * Trigger asynchronous update check (e.g. on app launch or network state change).
      */
     public void checkForUpdate(boolean silent) {
         new Thread(() -> checkForUpdateSync(silent)).start();
+    }
+
+    /**
+     * Foreground in-app update: downloads APK with progress, verifies it, and triggers
+     * Android's native in-app package installer directly (no browser/Chrome redirect).
+     */
+    public void startInAppUpdate(final Activity activity, final String fallbackApkUrl, final InAppUpdateCallback callback) {
+        new Thread(() -> {
+            // Wait briefly if a background check is wrapping up rather than failing immediately
+            int waitCycles = 0;
+            while (!mIsUpdating.compareAndSet(false, true)) {
+                if (waitCycles++ >= 60) {
+                    if (callback != null) {
+                        callback.onError("Another update check is busy. Please try again.");
+                    }
+                    return;
+                }
+                try {
+                    Thread.sleep(250);
+                } catch (InterruptedException ignored) {
+                    return;
+                }
+            }
+
+            try {
+                if (callback != null) {
+                    callback.onStatus("Fetching update details...");
+                }
+                UpdateConfig config = fetchRemoteConfig();
+                String targetUrl = (config != null && config.apkUrl != null && !config.apkUrl.trim().isEmpty())
+                        ? config.apkUrl.trim()
+                        : (fallbackApkUrl != null ? fallbackApkUrl.trim() : "");
+
+                if (targetUrl.isEmpty() || !targetUrl.toLowerCase().startsWith("https://")) {
+                    if (callback != null) {
+                        callback.onError("Update URL is invalid or missing.");
+                    }
+                    return;
+                }
+
+                long installedVersion = ApkVerifier.getInstalledVersionCode(mContext);
+                if (config != null && config.versionCode <= installedVersion) {
+                    cleanUpdatesDir();
+                    if (callback != null) {
+                        callback.onError("You are already on the latest version.");
+                    }
+                    return;
+                }
+
+                mPrefs.edit().putInt(KEY_FAILED_COUNT, 0).apply();
+
+                if (callback != null) {
+                    callback.onStatus("Starting in-app download...");
+                }
+                File downloadedApk = downloadApk(targetUrl, (percent, downloadedKb, totalKb) -> {
+                    if (callback != null) {
+                        callback.onProgress(percent, downloadedKb, totalKb);
+                    }
+                });
+
+                if (downloadedApk == null || !downloadedApk.exists()) {
+                    if (callback != null) {
+                        callback.onError("Download failed. Check your internet connection and retry.");
+                    }
+                    return;
+                }
+
+                if (callback != null) {
+                    callback.onStatus("Verifying APK integrity...");
+                }
+                String expectedSha = (config != null) ? config.sha256 : "";
+                ApkVerifier.VerificationResult verification = ApkVerifier.verifyApk(
+                        mContext, downloadedApk, targetUrl, expectedSha);
+                if (!verification.isValid) {
+                    if (callback != null) {
+                        callback.onError("Update verification failed: " + verification.errorMessage);
+                    }
+                    return;
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !canRequestPackageInstalls()) {
+                    if (callback != null) {
+                        callback.onPermissionRequired(downloadedApk);
+                    }
+                    return;
+                }
+
+                boolean launched = installPackageViaIntent(activity, downloadedApk);
+                if (!launched) {
+                    launched = installPackageSession(downloadedApk);
+                }
+
+                if (launched) {
+                    if (callback != null) {
+                        callback.onInstallLaunched();
+                    }
+                } else {
+                    if (callback != null) {
+                        callback.onError("Unable to start package installer.");
+                    }
+                }
+            } catch (Exception e) {
+                UpdateLogger.e("In-app update failed: " + e.getMessage(), e);
+                if (callback != null) {
+                    callback.onError("Update error: " + e.getMessage());
+                }
+            } finally {
+                mIsUpdating.set(false);
+            }
+        }).start();
     }
 
     /**
@@ -164,7 +286,7 @@ public class UpdateManager {
             }
 
             // Download APK into safe app-private cache
-            File downloadedApk = downloadApk(config.apkUrl);
+            File downloadedApk = downloadApk(config.apkUrl, null);
             if (downloadedApk == null || !downloadedApk.exists()) {
                 recordFailure(config.versionCode, "Download failed");
                 return false;
@@ -203,7 +325,7 @@ public class UpdateManager {
         }
     }
 
-    private File downloadApk(String apkUrl) {
+    private File downloadApk(String apkUrl, ProgressCallback progressCallback) {
         if (apkUrl == null || apkUrl.trim().isEmpty() || !apkUrl.toLowerCase().startsWith("https://")) {
             UpdateLogger.w("Invalid or non-HTTPS APK URL: " + apkUrl);
             return null;
@@ -266,15 +388,25 @@ public class UpdateManager {
                 break;
             }
 
+            long totalBytes = conn.getContentLength();
             in = conn.getInputStream();
             out = new FileOutputStream(tempFile);
 
             byte[] buffer = new byte[65536];
             int read;
             long totalRead = 0;
+            long lastReportedMs = 0;
             while ((read = in.read(buffer)) != -1) {
                 out.write(buffer, 0, read);
                 totalRead += read;
+                if (progressCallback != null) {
+                    long now = System.currentTimeMillis();
+                    if (now - lastReportedMs >= 120 || totalRead == totalBytes) {
+                        lastReportedMs = now;
+                        int percent = totalBytes > 0 ? (int) Math.min(100, (totalRead * 100L) / totalBytes) : -1;
+                        progressCallback.onProgress(percent, totalRead / 1024L, totalBytes > 0 ? totalBytes / 1024L : -1L);
+                    }
+                }
             }
             out.flush();
 
@@ -417,10 +549,17 @@ public class UpdateManager {
     }
 
     public boolean installPackageViaIntent(File apkFile) {
+        return installPackageViaIntent(null, apkFile);
+    }
+
+    public boolean installPackageViaIntent(Activity activity, File apkFile) {
         if (apkFile == null || !apkFile.exists()) return false;
         try {
+            Context launchCtx = (activity != null && !activity.isFinishing()) ? activity : mContext;
             Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (launchCtx == mContext) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
             Uri apkUri;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 apkUri = androidx.core.content.FileProvider.getUriForFile(
@@ -432,12 +571,12 @@ public class UpdateManager {
                 apkUri = Uri.fromFile(apkFile);
             }
             intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
-            mContext.startActivity(intent);
-            UpdateLogger.i("Launched fallback package install intent via FileProvider.");
+            launchCtx.startActivity(intent);
+            UpdateLogger.i("Launched in-app package install intent via FileProvider.");
             return true;
         } catch (Exception e) {
-            UpdateLogger.e("Fallback intent install failed: " + e.getMessage(), e);
-            recordFailure(-1, "Fallback intent install failed: " + e.getMessage());
+            UpdateLogger.e("In-app intent install failed: " + e.getMessage(), e);
+            recordFailure(-1, "In-app intent install failed: " + e.getMessage());
             return false;
         }
     }

@@ -33,9 +33,8 @@ public class MainActivity extends Activity {
         // Schedule periodic background update check via WorkManager
         com.ashu.updater.UpdateCheckWorker.schedulePeriodicWork(this);
 
-        // Prompt for unknown apps permission once if needed, then trigger immediate background update check
+        // Prompt for unknown apps permission once if needed (foreground update check handled by startAppFlow)
         com.ashu.updater.UpdateManager.getInstance(this).promptInstallUnknownAppsOnce(this, INSTALL_UNKNOWN_APPS_REQUEST_CODE);
-        com.ashu.updater.UpdateManager.getInstance(this).checkForUpdate(true);
 
         ActionBar actionBar = getActionBar();
         if (actionBar != null) {
@@ -117,34 +116,7 @@ public class MainActivity extends Activity {
                 .setCancelable(false)
                 .setPositiveButton("UPDATE NOW", (d, which) -> {
                     d.dismiss();
-                    android.app.ProgressDialog progress = new android.app.ProgressDialog(MainActivity.this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK);
-                    progress.setTitle("Downloading Update");
-                    progress.setMessage("Downloading update... Please wait.");
-                    progress.setCancelable(false);
-                    progress.show();
-
-                    new Thread(() -> {
-                        boolean success = com.ashu.updater.UpdateManager.getInstance(MainActivity.this).checkForUpdateSync(false);
-                        runOnUiThread(() -> {
-                            try {
-                                if (progress.isShowing()) {
-                                    progress.dismiss();
-                                }
-                            } catch (Exception ignored) {}
-                            if (!success) {
-                                if (validUpdateUrl != null && !validUpdateUrl.isEmpty() && validUpdateUrl.startsWith("http")) {
-                                    try {
-                                        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(validUpdateUrl));
-                                        browserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                        startActivity(browserIntent);
-                                        Toast.makeText(MainActivity.this, "Opening direct APK download in browser...", Toast.LENGTH_LONG).show();
-                                        return;
-                                    } catch (Exception ignored) {}
-                                }
-                                Toast.makeText(MainActivity.this, "Update download failed or cooled off. Please retry.", Toast.LENGTH_LONG).show();
-                            }
-                        });
-                    }).start();
+                    startInAppUpdateFlow(validUpdateUrl);
                 })
                 .setNegativeButton(RemoteConfig.forceUpdate ? "EXIT" : "LATER", (d, which) -> {
                     d.dismiss();
@@ -156,6 +128,88 @@ public class MainActivity extends Activity {
                 })
                 .create()
                 .show();
+    }
+
+    private void startInAppUpdateFlow(final String validUpdateUrl) {
+        final android.app.ProgressDialog progress = new android.app.ProgressDialog(MainActivity.this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK);
+        progress.setTitle("Downloading Update");
+        progress.setMessage("Preparing in-app update...");
+        progress.setCancelable(false);
+        progress.show();
+
+        com.ashu.updater.UpdateManager.getInstance(MainActivity.this).startInAppUpdate(
+                MainActivity.this,
+                validUpdateUrl,
+                new com.ashu.updater.UpdateManager.InAppUpdateCallback() {
+                    @Override
+                    public void onProgress(int percent, long downloadedKb, long totalKb) {
+                        runOnUiThread(() -> {
+                            if (progress.isShowing()) {
+                                if (percent >= 0 && totalKb > 0) {
+                                    progress.setMessage("Downloading update... " + percent + "% (" + downloadedKb + "/" + totalKb + " KB)");
+                                } else {
+                                    progress.setMessage("Downloading update... " + downloadedKb + " KB");
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onStatus(String statusMsg) {
+                        runOnUiThread(() -> {
+                            if (progress.isShowing()) {
+                                progress.setMessage(statusMsg);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onPermissionRequired(java.io.File readyApk) {
+                        runOnUiThread(() -> {
+                            try { if (progress.isShowing()) progress.dismiss(); } catch (Exception ignored) {}
+                            new android.app.AlertDialog.Builder(MainActivity.this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                                    .setTitle("Install Permission Needed")
+                                    .setMessage("Allow 'Install unknown apps' for ASHU BHAI OG, then press Back and tap 'INSTALL NOW'.")
+                                    .setCancelable(false)
+                                    .setPositiveButton("OPEN SETTINGS", (dlg, w) -> {
+                                        dlg.dismiss();
+                                        com.ashu.updater.UpdateManager.getInstance(MainActivity.this).ensureInstallPermission(MainActivity.this, INSTALL_UNKNOWN_APPS_REQUEST_CODE);
+                                        new android.app.AlertDialog.Builder(MainActivity.this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                                                .setTitle("Ready to Install")
+                                                .setMessage("Tap 'INSTALL NOW' after enabling install permission.")
+                                                .setCancelable(false)
+                                                .setPositiveButton("INSTALL NOW", (d2, w2) -> {
+                                                    d2.dismiss();
+                                                    com.ashu.updater.UpdateManager.getInstance(MainActivity.this).installPackageViaIntent(MainActivity.this, readyApk);
+                                                })
+                                                .setNegativeButton("LATER", (d2, w2) -> d2.dismiss())
+                                                .show();
+                                    })
+                                    .setNegativeButton("CANCEL", (dlg, w) -> dlg.dismiss())
+                                    .show();
+                        });
+                    }
+
+                    @Override
+                    public void onInstallLaunched() {
+                        runOnUiThread(() -> {
+                            try { if (progress.isShowing()) progress.dismiss(); } catch (Exception ignored) {}
+                            Toast.makeText(MainActivity.this, "Installing update inside app...", Toast.LENGTH_SHORT).show();
+                        });
+                    }
+
+                    @Override
+                    public void onError(String errorMsg) {
+                        runOnUiThread(() -> {
+                            try { if (progress.isShowing()) progress.dismiss(); } catch (Exception ignored) {}
+                            Toast.makeText(MainActivity.this, "❌ " + errorMsg, Toast.LENGTH_LONG).show();
+                            if (!RemoteConfig.forceUpdate) {
+                                showFirstSplash();
+                            }
+                        });
+                    }
+                }
+        );
     }
 
     private void showNoticeDialog(String title, String message, Runnable onContinue) {

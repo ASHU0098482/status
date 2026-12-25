@@ -1541,34 +1541,82 @@ public class Login {
             progress = new android.app.ProgressDialog(context);
         }
         progress.setTitle("Downloading Update");
-        progress.setMessage("Downloading latest version... Please wait.");
+        progress.setMessage("Preparing in-app update...");
         progress.setCancelable(false);
         try {
             progress.show();
         } catch (Exception ignored) {}
 
-        new Thread(() -> {
-            boolean success = UpdateManager.getInstance(context).checkForUpdateSync(false);
-            new Handler(Looper.getMainLooper()).post(() -> {
-                try {
+        final Activity act = (context instanceof Activity) ? (Activity) context : null;
+        UpdateManager.getInstance(context).startInAppUpdate(act, apkUrl, new UpdateManager.InAppUpdateCallback() {
+            @Override
+            public void onProgress(int percent, long downloadedKb, long totalKb) {
+                new Handler(Looper.getMainLooper()).post(() -> {
                     if (progress.isShowing()) {
-                        progress.dismiss();
+                        if (percent >= 0 && totalKb > 0) {
+                            progress.setMessage("Downloading update... " + percent + "% (" + downloadedKb + "/" + totalKb + " KB)");
+                        } else {
+                            progress.setMessage("Downloading update... " + downloadedKb + " KB");
+                        }
                     }
-                } catch (Exception ignored) {}
+                });
+            }
 
-                if (!success) {
-                    if (apkUrl != null && !apkUrl.isEmpty() && apkUrl.startsWith("http")) {
-                        try {
-                            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl));
-                            browserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            context.startActivity(browserIntent);
-                            showToast("Opening direct APK download in browser...");
-                            return;
-                        } catch (Exception ignored) {}
+            @Override
+            public void onStatus(String statusMsg) {
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    if (progress.isShowing()) {
+                        progress.setMessage(statusMsg);
                     }
-                    showToast("❌ Update download failed. Please retry.");
-                }
-            });
-        }).start();
+                });
+            }
+
+            @Override
+            public void onPermissionRequired(java.io.File readyApk) {
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    try { if (progress.isShowing()) progress.dismiss(); } catch (Exception ignored) {}
+                    if (act == null || act.isFinishing()) {
+                        showToast("Please allow 'Install unknown apps' in Settings and retry.");
+                        return;
+                    }
+                    new android.app.AlertDialog.Builder(act, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                            .setTitle("Install Permission Needed")
+                            .setMessage("Allow 'Install unknown apps' for ASHU BHAI OG, then press Back and tap 'INSTALL NOW'.")
+                            .setCancelable(false)
+                            .setPositiveButton("OPEN SETTINGS", (dlg, w) -> {
+                                dlg.dismiss();
+                                UpdateManager.getInstance(context).ensureInstallPermission(act, 102);
+                                new android.app.AlertDialog.Builder(act, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                                        .setTitle("Ready to Install")
+                                        .setMessage("Tap 'INSTALL NOW' after enabling install permission.")
+                                        .setCancelable(false)
+                                        .setPositiveButton("INSTALL NOW", (d2, w2) -> {
+                                            d2.dismiss();
+                                            UpdateManager.getInstance(context).installPackageViaIntent(act, readyApk);
+                                        })
+                                        .setNegativeButton("LATER", (d2, w2) -> d2.dismiss())
+                                        .show();
+                            })
+                            .setNegativeButton("CANCEL", (dlg, w) -> dlg.dismiss())
+                            .show();
+                });
+            }
+
+            @Override
+            public void onInstallLaunched() {
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    try { if (progress.isShowing()) progress.dismiss(); } catch (Exception ignored) {}
+                    showToast("Installing update inside app...");
+                });
+            }
+
+            @Override
+            public void onError(String errorMsg) {
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    try { if (progress.isShowing()) progress.dismiss(); } catch (Exception ignored) {}
+                    showToast("❌ " + errorMsg);
+                });
+            }
+        });
     }
 }

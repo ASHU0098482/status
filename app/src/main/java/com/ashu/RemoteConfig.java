@@ -13,9 +13,9 @@ public class RemoteConfig {
     public static final String CONFIG_HEAD_URL = "https://raw.githubusercontent.com/ASHU0098482/status/HEAD/config.json";
     public static final String CONFIG_URL = "https://raw.githubusercontent.com/ASHU0098482/status/main/config.json";
 
-    public static boolean isOnline = false;
-    public static String maintenanceMessage = "⚠️ APPLICATION PERMANENTLY CLOSED\n\nYeh application permanently band (offline) kar di gayi hai. Kisi bhi device me open nahi hogi.";
-    public static String appName = "ASHU PANEL";
+    public static boolean isOnline = true;
+    public static String maintenanceMessage = "ASHU BHAI OG is active.";
+    public static String appName = "ASHU BHAI OG";
 
     public static boolean showNotice = false;
     public static String noticeTitle = "";
@@ -24,13 +24,13 @@ public class RemoteConfig {
     public static String keyauthOwnerId = "8Z9qRQ2zph";
     public static String keyauthAppName = "vip panel"; // The name registered in KeyAuth dashboard
     public static String keyauthSecret = "fddc19ec5be9ebee148b808beaa5dad04f803aac21cf6f4a224a5f832ef97dbd";
-    public static String keyauthVersion = "1.0";
+    public static String keyauthVersion = "2.0";
     public static String keyauthUrl = "https://keyauth.win/api/1.3/";
 
-    public static int remoteVersionCode = 96;
-    public static String updateUrl = "";
+    public static int remoteVersionCode = 97;
+    public static String updateUrl = "https://raw.githubusercontent.com/ASHU0098482/status/HEAD/ASHU_BHAI_OG.apk";
     public static String sha256 = "";
-    public static String versionName = "";
+    public static String versionName = "97.0";
     public static boolean forceUpdate = false;
     public static String releaseNotes = "";
 
@@ -86,11 +86,11 @@ public class RemoteConfig {
                         JSONObject json = new JSONObject(response.toString().trim());
                         
                         // Parse values
-                        String status = json.optString("status", "offline");
+                        String status = json.optString("status", "online");
                         
                         isOnline = status.equalsIgnoreCase("online");
-                        maintenanceMessage = json.optString("maintenance_message", "⚠️ APPLICATION PERMANENTLY CLOSED\n\nYeh application permanently band (offline) kar di gayi hai. Kisi bhi device me open nahi hogi.");
-                        appName = json.optString("app_name", "ASHU PANEL");
+                        maintenanceMessage = json.optString("maintenance_message", "APK is currently under maintenance.");
+                        appName = json.optString("app_name", "ASHU BHAI OG");
                         
                         showNotice = json.optBoolean("show_notice", false);
                         noticeTitle = json.optString("notice_title", "");
@@ -99,10 +99,10 @@ public class RemoteConfig {
                         keyauthOwnerId = json.optString("keyauth_owner_id", "8Z9qRQ2zph");
                         keyauthAppName = json.optString("keyauth_app_name", "vip panel");
                         keyauthSecret = json.optString("keyauth_secret", "fddc19ec5be9ebee148b808beaa5dad04f803aac21cf6f4a224a5f832ef97dbd");
-                        keyauthVersion = json.optString("keyauth_version", "1.0");
+                        keyauthVersion = json.optString("keyauth_version", "2.0");
                         keyauthUrl = json.optString("keyauth_url", "https://keyauth.win/api/1.3/");
                         
-                        remoteVersionCode = json.optInt("versionCode", json.optInt("apk_version_code", 1));
+                        remoteVersionCode = json.optInt("versionCode", json.optInt("apk_version_code", 97));
                         updateUrl = json.optString("apkUrl", json.optString("apk_update_url", ""));
                         sha256 = json.optString("sha256", json.optString("apk_sha256", ""));
                         versionName = json.optString("versionName", json.optString("apk_version_name", ""));
@@ -130,8 +130,8 @@ public class RemoteConfig {
             }
 
             if (!success) {
-                // Permanently offline: do not allow offline bypass
-                isOnline = false;
+                // Keep online state if fetch fails to avoid blocking users
+                isOnline = true;
             }
 
             // Invoke callback

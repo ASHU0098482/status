@@ -58,7 +58,7 @@ public class Login {
     private static final String APP_NAME = "vip panel";
     private static final String OWNER_ID = "8Z9qRQ2zph";
     private static final String SECRET = "fddc19ec5be9ebee148b808beaa5dad04f803aac21cf6f4a224a5f832ef97dbd";
-    private static final String VERSION = "1.0";
+    private static final String VERSION = "2.0";
     private static final String API_URL = "https://keyauth.win/api/1.3/";
 
     static {
@@ -143,7 +143,7 @@ public class Login {
 
         // --- 1.1 Top VIP Pill Badge ---
         TextView vipBadge = new TextView(context);
-        vipBadge.setText("✦ WELCOME TO ASHU PANEL ✦");
+        vipBadge.setText("✦ WELCOME TO ASHU BHAI OG ✦");
         vipBadge.setTextColor(Color.parseColor("#FFB800"));
         vipBadge.setTextSize(9.5f);
         vipBadge.setTypeface(Typeface.DEFAULT_BOLD);
@@ -240,7 +240,7 @@ public class Login {
 
         String remoteAppName = RemoteConfig.appName;
         String firstWord = "ASHU";
-        String secondWord = "PANEL";
+        String secondWord = "BHAI OG";
         if (remoteAppName != null && remoteAppName.contains(" ")) {
             int spaceIdx = remoteAppName.indexOf(" ");
             firstWord = remoteAppName.substring(0, spaceIdx);
@@ -452,7 +452,7 @@ public class Login {
 
         // --- 1.6 High-Impact Primary Login Button ---
         loginButton = new Button(context);
-        loginButton.setText("UNLOCK ASHU PANEL ➔");
+        loginButton.setText("UNLOCK ASHU BHAI OG ➔");
         loginButton.setTextColor(Color.parseColor("#0A0B10"));
         loginButton.setTextSize(14.5f);
         loginButton.setTypeface(Typeface.DEFAULT_BOLD);
@@ -519,7 +519,7 @@ public class Login {
         actionRow.addView(onlineUpdateBtn);
         card.addView(actionRow);
 
-        // --- 1.7b OBB 55 Highlighted Showcase Badge ---
+        // --- 1.7b OBB 56 Highlighted Showcase Badge ---
         final LinearLayout obbBadge = new LinearLayout(context);
         obbBadge.setOrientation(LinearLayout.VERTICAL);
         obbBadge.setGravity(Gravity.CENTER);
@@ -547,7 +547,7 @@ public class Login {
             obbBadge.setElevation(utils.FixDP(4));
         }
 
-        // Header Row: [🔥 NEW TAG] + "OBB 55 PANEL"
+        // Header Row: [🔥 NEW TAG] + "OBB 56 PANEL"
         LinearLayout obbHeaderRow = new LinearLayout(context);
         obbHeaderRow.setOrientation(LinearLayout.HORIZONTAL);
         obbHeaderRow.setGravity(Gravity.CENTER);
@@ -573,7 +573,7 @@ public class Login {
 
         // Main Showcase Title
         TextView obbTitle = new TextView(context);
-        obbTitle.setText("OBB 55 PANEL");
+        obbTitle.setText("OBB 56 PANEL");
         obbTitle.setTextColor(Color.parseColor("#FFD700"));
         obbTitle.setTextSize(15f);
         obbTitle.setTypeface(customGamingFont != null ? customGamingFont : Typeface.DEFAULT_BOLD);
@@ -661,25 +661,26 @@ public class Login {
         scrollView.setVerticalScrollBarEnabled(false);
 
         LinearLayout scrollContent = new LinearLayout(context);
+        scrollContent.setLayoutParams(new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scrollContent.setOrientation(LinearLayout.VERTICAL);
         scrollContent.setGravity(Gravity.CENTER);
         scrollContent.setPadding(
                 utils.FixDP(16),
-                utils.FixDP(24),
                 utils.FixDP(16),
-                utils.FixDP(24)
+                utils.FixDP(16),
+                utils.FixDP(16)
         );
 
         LinearLayout.LayoutParams cardLayoutParam = new LinearLayout.LayoutParams(
                 utils.FixDP(315),
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        cardLayoutParam.gravity = Gravity.CENTER_HORIZONTAL;
-        cardLayoutParam.setMargins(0, utils.FixDP(8), 0, utils.FixDP(14));
+        cardLayoutParam.gravity = Gravity.CENTER;
+        cardLayoutParam.setMargins(0, 0, 0, 0);
         card.setLayoutParams(cardLayoutParam);
 
         scrollContent.addView(card);
-        scrollContent.addView(createDisclaimerCard());
         scrollView.addView(scrollContent);
 
         // Card entrance animation with smooth overshoot

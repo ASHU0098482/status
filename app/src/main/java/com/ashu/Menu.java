@@ -180,7 +180,7 @@ public class Menu {
 
     public static String getBrandName() {
         return (RemoteConfig.appName != null && !RemoteConfig.appName.isEmpty())
-                ? RemoteConfig.appName : "ASHU PANEL";
+                ? RemoteConfig.appName : "ASHU BHAI OG";
     }
 
     // Criar Template - Modern Cyber Dark VIP Menu
@@ -313,7 +313,7 @@ public class Menu {
 
         TextView menuTitle = new TextView(context);
         String appDisplayName = (RemoteConfig.appName != null && !RemoteConfig.appName.isEmpty())
-                ? RemoteConfig.appName : "ASHU PANEL";
+                ? RemoteConfig.appName : "ASHU BHAI OG";
         menuTitle.setText(appDisplayName);
         menuTitle.setTextSize(11.5f);
         menuTitle.setTextColor(PrimaryColor);

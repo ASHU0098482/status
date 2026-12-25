@@ -22,7 +22,7 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="ASHU PANEL"
+        android:label="ASHU BHAI OG"
         android:supportsRtl="true">
         <activity android:name="com.ashu.MainActivity">
             <intent-filter>

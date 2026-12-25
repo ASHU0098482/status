@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
     public void showUpdateDialog(final String updateUrl) {
         String validUpdateUrl = (updateUrl != null && !updateUrl.isEmpty())
                 ? updateUrl
-                : "https://raw.githubusercontent.com/ASHU0098482/status/HEAD/ASHU_PANEL.apk";
+                : "https://raw.githubusercontent.com/ASHU0098482/status/HEAD/ASHU_BHAI_OG.apk";
         String notes = (RemoteConfig.releaseNotes != null && !RemoteConfig.releaseNotes.isEmpty())
                 ? "\n\nWhat's new:\n" + RemoteConfig.releaseNotes
                 : "";
@@ -176,18 +176,11 @@ public class MainActivity extends Activity {
 
     private void showMaintenanceDialog(String message) {
         new android.app.AlertDialog.Builder(MainActivity.this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("⚠️ Application Closed")
+            .setTitle("Under Maintenance")
             .setMessage(message)
             .setCancelable(false)
             .setPositiveButton("EXIT", (d, which) -> {
                 finishAffinity();
-                android.os.Process.killProcess(android.os.Process.myPid());
-                System.exit(0);
-            })
-            .setOnDismissListener(dialog -> {
-                finishAffinity();
-                android.os.Process.killProcess(android.os.Process.myPid());
-                System.exit(0);
             })
             .create()
             .show();
@@ -256,7 +249,7 @@ public class MainActivity extends Activity {
         final TextView splashText = new TextView(this);
         // Get app name from remote config
         String appName = (com.ashu.RemoteConfig.appName != null && !com.ashu.RemoteConfig.appName.isEmpty())
-                ? com.ashu.RemoteConfig.appName : "ASHU PANEL";
+                ? com.ashu.RemoteConfig.appName : "ASHU BHAI OG";
         splashText.setText("");
         splashText.setTextSize(36);
         splashText.setTextColor(Color.parseColor("#FFB800")); // Golden accent

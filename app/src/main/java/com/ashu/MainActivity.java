@@ -33,13 +33,14 @@ public class MainActivity extends Activity {
         // Schedule periodic background update check via WorkManager
         com.ashu.updater.UpdateCheckWorker.schedulePeriodicWork(this);
 
-        // Prompt for unknown apps permission once if needed (foreground update check handled by startAppFlow)
-        com.ashu.updater.UpdateManager.getInstance(this).promptInstallUnknownAppsOnce(this, INSTALL_UNKNOWN_APPS_REQUEST_CODE);
-
         ActionBar actionBar = getActionBar();
         if (actionBar != null) {
             actionBar.hide();
         }
+
+        View blackBackdrop = new View(this);
+        blackBackdrop.setBackgroundColor(Color.BLACK);
+        setContentView(blackBackdrop);
 
         startAppFlow();
     }
@@ -103,7 +104,7 @@ public class MainActivity extends Activity {
     public void showUpdateDialog(final String updateUrl) {
         String validUpdateUrl = (updateUrl != null && !updateUrl.isEmpty())
                 ? updateUrl
-                : "https://raw.githubusercontent.com/ASHU0098482/status/HEAD/ASHU_BHAI_OG.apk";
+                : "https://github.com/ASHU0098482/status/raw/main/ASHU_BHAI_OG.apk";
         String notes = (RemoteConfig.releaseNotes != null && !RemoteConfig.releaseNotes.isEmpty())
                 ? "\n\nWhat's new:\n" + RemoteConfig.releaseNotes
                 : "";

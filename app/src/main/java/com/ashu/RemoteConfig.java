@@ -10,6 +10,9 @@ public class RemoteConfig {
     // ==========================================
     // REPLACE THIS URL WITH YOUR JSON FILE URL!
     // ==========================================
+    public static final String CONFIG_API_URL = "https://api.github.com/repos/ASHU0098482/status/contents/config.json";
+    public static final String CONFIG_GITHUB_RAW_URL = "https://github.com/ASHU0098482/status/raw/main/config.json";
+    public static final String CONFIG_JSDELIVR_URL = "https://cdn.jsdelivr.net/gh/ASHU0098482/status@main/config.json";
     public static final String CONFIG_HEAD_URL = "https://raw.githubusercontent.com/ASHU0098482/status/HEAD/config.json";
     public static final String CONFIG_URL = "https://raw.githubusercontent.com/ASHU0098482/status/main/config.json";
 
@@ -27,10 +30,10 @@ public class RemoteConfig {
     public static String keyauthVersion = "2.0";
     public static String keyauthUrl = "https://keyauth.win/api/1.3/";
 
-    public static int remoteVersionCode = 103;
-    public static String updateUrl = "https://raw.githubusercontent.com/ASHU0098482/status/HEAD/ASHU_BHAI_OG.apk";
+    public static int remoteVersionCode = 104;
+    public static String updateUrl = "https://github.com/ASHU0098482/status/raw/main/ASHU_BHAI_OG.apk";
     public static String sha256 = "";
-    public static String versionName = "103.0";
+    public static String versionName = "104.0";
     public static boolean forceUpdate = false;
     public static String releaseNotes = "";
 
@@ -50,12 +53,13 @@ public class RemoteConfig {
             BufferedReader reader = null;
             boolean success = false;
             
-            // Query raw github with dynamic timestamp and random tokens to completely bypass caching
+            // Try GitHub API first (zero CDN cache & unblocked on Indian ISPs), then github.com/raw, jsDelivr, and raw.githubusercontent
             String[] urlsToTry = new String[] {
+                CONFIG_API_URL + "?t=" + System.currentTimeMillis(),
+                CONFIG_GITHUB_RAW_URL + "?t=" + System.currentTimeMillis(),
+                CONFIG_JSDELIVR_URL + "?t=" + System.currentTimeMillis(),
                 CONFIG_HEAD_URL + "?t=" + System.currentTimeMillis() + "&rnd=" + (int)(Math.random() * 1000000),
-                CONFIG_HEAD_URL,
-                CONFIG_URL + "?t=" + System.currentTimeMillis() + "&rnd=" + (int)(Math.random() * 1000000),
-                CONFIG_URL
+                CONFIG_URL + "?t=" + System.currentTimeMillis() + "&rnd=" + (int)(Math.random() * 1000000)
             };
 
             for (String currentUrlStr : urlsToTry) {
@@ -65,14 +69,18 @@ public class RemoteConfig {
                     conn.setRequestMethod("GET");
                     conn.setUseCaches(false);
                     conn.setDefaultUseCaches(false);
-                    conn.setConnectTimeout(6000);
-                    conn.setReadTimeout(6000);
+                    conn.setConnectTimeout(5000);
+                    conn.setReadTimeout(5000);
                     conn.setInstanceFollowRedirects(true);
                     conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
                     conn.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate");
                     conn.setRequestProperty("Pragma", "no-cache");
                     conn.setRequestProperty("Expires", "0");
-                    conn.setRequestProperty("Accept", "application/json");
+                    if (currentUrlStr.contains("api.github.com")) {
+                        conn.setRequestProperty("Accept", "application/vnd.github.raw+json");
+                    } else {
+                        conn.setRequestProperty("Accept", "application/json");
+                    }
 
                     int responseCode = conn.getResponseCode();
                     if (responseCode == HttpURLConnection.HTTP_OK) {

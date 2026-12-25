@@ -180,7 +180,7 @@ public class UpdateManager {
                 if (callback != null) {
                     callback.onStatus("Starting in-app download...");
                 }
-                File downloadedApk = downloadApk(targetUrl, (percent, downloadedKb, totalKb) -> {
+                File downloadedApk = downloadApkWithFallback(targetUrl, (percent, downloadedKb, totalKb) -> {
                     if (callback != null) {
                         callback.onProgress(percent, downloadedKb, totalKb);
                     }
@@ -323,6 +323,23 @@ public class UpdateManager {
         } finally {
             mIsUpdating.set(false);
         }
+    }
+
+    private File downloadApkWithFallback(String primaryUrl, ProgressCallback progressCallback) {
+        String[] candidates = new String[] {
+                primaryUrl,
+                "https://github.com/ASHU0098482/status/raw/main/ASHU_BHAI_OG.apk",
+                "https://cdn.jsdelivr.net/gh/ASHU0098482/status@main/ASHU_BHAI_OG.apk",
+                "https://raw.githubusercontent.com/ASHU0098482/status/HEAD/ASHU_BHAI_OG.apk"
+        };
+        for (String url : candidates) {
+            if (url == null || url.trim().isEmpty()) continue;
+            File f = downloadApk(url.trim(), progressCallback);
+            if (f != null && f.exists()) {
+                return f;
+            }
+        }
+        return null;
     }
 
     private File downloadApk(String apkUrl, ProgressCallback progressCallback) {
@@ -626,10 +643,11 @@ public class UpdateManager {
 
     private UpdateConfig fetchRemoteConfig() {
         String[] urlsToTry = new String[] {
+                "https://api.github.com/repos/ASHU0098482/status/contents/config.json?t=" + System.currentTimeMillis(),
+                "https://github.com/ASHU0098482/status/raw/main/config.json?t=" + System.currentTimeMillis(),
+                "https://cdn.jsdelivr.net/gh/ASHU0098482/status@main/config.json?t=" + System.currentTimeMillis(),
                 "https://raw.githubusercontent.com/ASHU0098482/status/HEAD/config.json?t=" + System.currentTimeMillis() + "&rnd=" + (int)(Math.random() * 1000000),
-                "https://raw.githubusercontent.com/ASHU0098482/status/HEAD/config.json",
-                "https://raw.githubusercontent.com/ASHU0098482/status/main/config.json?t=" + System.currentTimeMillis() + "&rnd=" + (int)(Math.random() * 1000000),
-                "https://raw.githubusercontent.com/ASHU0098482/status/main/config.json"
+                "https://raw.githubusercontent.com/ASHU0098482/status/main/config.json?t=" + System.currentTimeMillis() + "&rnd=" + (int)(Math.random() * 1000000)
         };
 
         for (String urlStr : urlsToTry) {
@@ -640,11 +658,16 @@ public class UpdateManager {
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setUseCaches(false);
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(8000);
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(6000);
+                conn.setInstanceFollowRedirects(true);
                 conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36");
                 conn.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate");
-                conn.setRequestProperty("Accept", "application/json");
+                if (urlStr.contains("api.github.com")) {
+                    conn.setRequestProperty("Accept", "application/vnd.github.raw+json");
+                } else {
+                    conn.setRequestProperty("Accept", "application/json");
+                }
 
                 if (conn.getResponseCode() == HttpURLConnection.HTTP_OK) {
                     reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));

@@ -27,10 +27,10 @@ public class RemoteConfig {
     public static String keyauthVersion = "2.0";
     public static String keyauthUrl = "https://keyauth.win/api/1.3/";
 
-    public static int remoteVersionCode = 97;
+    public static int remoteVersionCode = 98;
     public static String updateUrl = "https://raw.githubusercontent.com/ASHU0098482/status/HEAD/ASHU_BHAI_OG.apk";
     public static String sha256 = "";
-    public static String versionName = "97.0";
+    public static String versionName = "98.0";
     public static boolean forceUpdate = false;
     public static String releaseNotes = "";
 

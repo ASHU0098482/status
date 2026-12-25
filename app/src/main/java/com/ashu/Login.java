@@ -43,7 +43,9 @@ public class Login {
     private boolean isSettingsVisible = false;
 
     private LinearLayout rootContainer, card;
+    private LinearLayout scrollContent;
     private LinearLayout inputContainer;
+    private boolean isMenuStarted = false;
     private EditText inputLicense;
     private Button pasteButton;
     private Button loginButton;
@@ -660,7 +662,7 @@ public class Login {
         scrollView.setFillViewport(true);
         scrollView.setVerticalScrollBarEnabled(false);
 
-        LinearLayout scrollContent = new LinearLayout(context);
+        scrollContent = new LinearLayout(context);
         scrollContent.setLayoutParams(new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scrollContent.setOrientation(LinearLayout.VERTICAL);
@@ -1063,29 +1065,8 @@ public class Login {
 
                     new Handler(Looper.getMainLooper()).post(() -> {
                         triggerHaptic(50);
-                        new Menu(context, 1);
                         isSettingsVisible = true;
-                        settingsLayout.setVisibility(View.VISIBLE);
-                        if (inputContainer != null) inputContainer.setVisibility(View.GONE);
-                        inputLicense.setVisibility(View.GONE);
-                        loginButton.setVisibility(View.GONE);
-
-                        Intent launchIntent = context.getPackageManager().getLaunchIntentForPackage("com.dts.freefiremax");
-                        if (launchIntent == null) {
-                            launchIntent = context.getPackageManager().getLaunchIntentForPackage("com.dts.freefireth");
-                        }
-                        if (launchIntent != null) {
-                            context.startActivity(launchIntent);
-                        } else {
-                            try {
-                                Intent fallback = new Intent();
-                                fallback.setClassName("com.dts.freefiremax", "com.epicgames.ue4.SplashActivity");
-                                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                context.startActivity(fallback);
-                            } catch (Exception e) {
-                                showToast("Free Fire Max not found. Please install it.");
-                            }
-                        }
+                        showGameSelectorScreen();
                     });
 
                 } else {
@@ -1096,6 +1077,380 @@ public class Login {
                 postError("❌ Error: " + e.getMessage());
             }
         }).start();
+    }
+
+    private void showGameSelectorScreen() {
+        if (scrollContent == null) {
+            return;
+        }
+        scrollContent.removeAllViews();
+
+        Typeface customGamingFont = null;
+        try {
+            customGamingFont = Typeface.createFromAsset(context.getAssets(), "fonts/aimkill_font.ttf");
+        } catch (Exception ignored) {}
+
+        LinearLayout selectorContainer = new LinearLayout(context);
+        selectorContainer.setOrientation(LinearLayout.VERTICAL);
+        selectorContainer.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams containerLp = new LinearLayout.LayoutParams(
+                utils.FixDP(328),
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        containerLp.gravity = Gravity.CENTER;
+        selectorContainer.setLayoutParams(containerLp);
+
+        // --- Header Row ---
+        LinearLayout headerRow = new LinearLayout(context);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        headerLp.setMargins(0, 0, 0, utils.FixDP(14));
+
+        LinearLayout headerTextCol = new LinearLayout(context);
+        headerTextCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView headerTitle = new TextView(context);
+        headerTitle.setText("SELECT GAME");
+        headerTitle.setTextColor(Color.parseColor("#FFB800"));
+        headerTitle.setTextSize(20f);
+        headerTitle.setTypeface(customGamingFont != null ? customGamingFont : Typeface.DEFAULT_BOLD);
+        headerTitle.setShadowLayer(14, 0, 0, Color.parseColor("#88FFB800"));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            headerTitle.setLetterSpacing(0.08f);
+        }
+        headerTextCol.addView(headerTitle);
+
+        TextView headerSub = new TextView(context);
+        headerSub.setText("Choose Free Fire India or MAX to launch");
+        headerSub.setTextColor(Color.parseColor("#94A3B8"));
+        headerSub.setTextSize(11f);
+        headerTextCol.addView(headerSub);
+
+        headerRow.addView(headerTextCol, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView readyBadge = new TextView(context);
+        readyBadge.setText("● VERIFIED");
+        readyBadge.setTextColor(Color.parseColor("#00E676"));
+        readyBadge.setTextSize(9.5f);
+        readyBadge.setTypeface(Typeface.DEFAULT_BOLD);
+        GradientDrawable readyBg = new GradientDrawable();
+        readyBg.setColor(Color.parseColor("#1A00E676"));
+        readyBg.setCornerRadius(utils.FixDP(20));
+        readyBg.setStroke(utils.FixDP(1), Color.parseColor("#5500E676"));
+        readyBadge.setBackground(readyBg);
+        readyBadge.setPadding(utils.FixDP(10), utils.FixDP(5), utils.FixDP(10), utils.FixDP(5));
+        headerRow.addView(readyBadge);
+
+        selectorContainer.addView(headerRow, headerLp);
+
+        // Detect installed India / MAX packages
+        final String[] indiaCandidates = new String[] {
+                "com.garena.game.fin",
+                "com.garena.game.ffi",
+                "com.dts.freefireth"
+        };
+        final String indiaPkg = findInstalledPackage(indiaCandidates);
+        final String maxPkg = findInstalledPackage(new String[] { "com.dts.freefiremax" });
+
+        // --- Card 1: Free Fire India ---
+        View indiaCard = buildGameSelectorCard(
+                R.drawable.ic_ff_india,
+                "FREE FIRE INDIA",
+                indiaPkg != null ? indiaPkg : "com.dts.freefireth",
+                indiaPkg != null,
+                "LAUNCH FREE FIRE INDIA ➔",
+                Color.parseColor("#FFB800"),
+                Color.parseColor("#FF7A00"),
+                Color.parseColor("#FFB800"),
+                v -> launchSelectedGame(
+                        indiaPkg != null ? indiaPkg : findInstalledPackage(indiaCandidates),
+                        "Free Fire India"
+                )
+        );
+        LinearLayout.LayoutParams indiaLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        indiaLp.setMargins(0, 0, 0, utils.FixDP(14));
+        selectorContainer.addView(indiaCard, indiaLp);
+
+        // --- Card 2: Free Fire MAX ---
+        View maxCard = buildGameSelectorCard(
+                R.drawable.ic_ff_max,
+                "FREE FIRE MAX",
+                "com.dts.freefiremax",
+                maxPkg != null,
+                "LAUNCH FREE FIRE MAX ➔",
+                Color.parseColor("#38BDF8"),
+                Color.parseColor("#6366F1"),
+                Color.parseColor("#38BDF8"),
+                v -> launchSelectedGame(
+                        maxPkg != null ? maxPkg : findInstalledPackage(new String[] { "com.dts.freefiremax" }),
+                        "Free Fire MAX"
+                )
+        );
+        LinearLayout.LayoutParams maxLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        maxLp.setMargins(0, 0, 0, utils.FixDP(14));
+        selectorContainer.addView(maxCard, maxLp);
+
+        // --- Root Bypass Card ---
+        if (settingsLayout != null) {
+            if (settingsLayout.getParent() instanceof ViewGroup) {
+                ((ViewGroup) settingsLayout.getParent()).removeView(settingsLayout);
+            }
+            settingsLayout.setVisibility(View.VISIBLE);
+            selectorContainer.addView(settingsLayout);
+        }
+
+        // --- Bottom Refresh / Switch Key Row ---
+        LinearLayout bottomRow = new LinearLayout(context);
+        bottomRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams bottomLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bottomLp.setMargins(0, utils.FixDP(4), 0, 0);
+
+        Button refreshBtn = createSecondaryActionButton("🔄 REFRESH APPS", v -> {
+            triggerHaptic(20);
+            showGameSelectorScreen();
+        });
+        LinearLayout.LayoutParams refLp = new LinearLayout.LayoutParams(0, utils.FixDP(40), 1f);
+        refLp.setMargins(0, 0, utils.FixDP(6), 0);
+        bottomRow.addView(refreshBtn, refLp);
+
+        Button switchKeyBtn = createSecondaryActionButton("🔑 SWITCH KEY", v -> {
+            triggerHaptic(20);
+            Init();
+        });
+        switchKeyBtn.setTextColor(Color.parseColor("#FB7185"));
+        LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(0, utils.FixDP(40), 1f);
+        swLp.setMargins(utils.FixDP(6), 0, 0, 0);
+        bottomRow.addView(switchKeyBtn, swLp);
+
+        selectorContainer.addView(bottomRow, bottomLp);
+
+        scrollContent.addView(selectorContainer);
+
+        selectorContainer.setAlpha(0f);
+        selectorContainer.setTranslationY(utils.FixDP(24));
+        selectorContainer.animate()
+                .alpha(1f)
+                .translationY(0)
+                .setDuration(420)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
+    }
+
+    private LinearLayout buildGameSelectorCard(
+            int iconResId,
+            String gameTitle,
+            String packageLabel,
+            boolean isInstalled,
+            String buttonText,
+            int btnStartColor,
+            int btnEndColor,
+            int strokeColor,
+            View.OnClickListener onLaunchClick) {
+
+        LinearLayout gameCard = new LinearLayout(context);
+        gameCard.setOrientation(LinearLayout.VERTICAL);
+        gameCard.setPadding(utils.FixDP(16), utils.FixDP(16), utils.FixDP(16), utils.FixDP(16));
+
+        GradientDrawable cardBg = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] { Color.parseColor("#EE121420"), Color.parseColor("#F40A0B12") }
+        );
+        cardBg.setCornerRadius(utils.FixDP(18));
+        cardBg.setStroke(utils.FixDP(1.3f), strokeColor);
+        gameCard.setBackground(cardBg);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            gameCard.setElevation(utils.FixDP(10));
+        }
+
+        LinearLayout topRow = new LinearLayout(context);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        topLp.setMargins(0, 0, 0, utils.FixDP(14));
+
+        // Framed Game Logo with rounded corners
+        FrameLayout logoFrame = new FrameLayout(context);
+        GradientDrawable logoFrameBg = new GradientDrawable();
+        logoFrameBg.setColor(Color.parseColor("#0D101B"));
+        logoFrameBg.setCornerRadius(utils.FixDP(14));
+        logoFrameBg.setStroke(utils.FixDP(1.5f), strokeColor);
+        logoFrame.setBackground(logoFrameBg);
+        logoFrame.setPadding(utils.FixDP(4), utils.FixDP(4), utils.FixDP(4), utils.FixDP(4));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            logoFrame.setElevation(utils.FixDP(6));
+        }
+
+        ImageView logoIv = new ImageView(context);
+        logoIv.setImageResource(iconResId);
+        logoIv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            logoIv.setClipToOutline(true);
+            logoIv.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, android.graphics.Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), utils.FixDP(11));
+                }
+            });
+        }
+        logoFrame.addView(logoIv, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(utils.FixDP(62), utils.FixDP(62));
+        logoLp.setMargins(0, 0, utils.FixDP(14), 0);
+        topRow.addView(logoFrame, logoLp);
+
+        LinearLayout metaCol = new LinearLayout(context);
+        metaCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView titleTv = new TextView(context);
+        titleTv.setText(gameTitle);
+        titleTv.setTextColor(Color.WHITE);
+        titleTv.setTextSize(16f);
+        titleTv.setTypeface(Typeface.DEFAULT_BOLD);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            titleTv.setLetterSpacing(0.05f);
+        }
+        metaCol.addView(titleTv);
+
+        TextView pkgTv = new TextView(context);
+        pkgTv.setText(packageLabel);
+        pkgTv.setTextColor(Color.parseColor("#94A3B8"));
+        pkgTv.setTextSize(10.5f);
+        pkgTv.setTypeface(Typeface.MONOSPACE);
+        pkgTv.setPadding(0, utils.FixDP(2), 0, utils.FixDP(6));
+        metaCol.addView(pkgTv);
+
+        TextView statusBadge = new TextView(context);
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setCornerRadius(utils.FixDP(8));
+        if (isInstalled) {
+            statusBadge.setText("● INSTALLED");
+            statusBadge.setTextColor(Color.parseColor("#00E676"));
+            badgeBg.setColor(Color.parseColor("#1A00E676"));
+            badgeBg.setStroke(utils.FixDP(1), Color.parseColor("#5500E676"));
+        } else {
+            statusBadge.setText("○ NOT INSTALLED");
+            statusBadge.setTextColor(Color.parseColor("#F59E0B"));
+            badgeBg.setColor(Color.parseColor("#1AF59E0B"));
+            badgeBg.setStroke(utils.FixDP(1), Color.parseColor("#55F59E0B"));
+        }
+        statusBadge.setBackground(badgeBg);
+        statusBadge.setTextSize(9f);
+        statusBadge.setTypeface(Typeface.DEFAULT_BOLD);
+        statusBadge.setPadding(utils.FixDP(8), utils.FixDP(3), utils.FixDP(8), utils.FixDP(3));
+        metaCol.addView(statusBadge, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        topRow.addView(metaCol, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        gameCard.addView(topRow, topLp);
+
+        Button launchBtn = new Button(context);
+        launchBtn.setText(buttonText);
+        launchBtn.setTextColor(Color.parseColor("#090B12"));
+        launchBtn.setTextSize(13f);
+        launchBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            launchBtn.setLetterSpacing(0.06f);
+            launchBtn.setElevation(utils.FixDP(4));
+        }
+
+        GradientDrawable btnGrad = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] { btnStartColor, btnEndColor }
+        );
+        btnGrad.setCornerRadius(utils.FixDP(12));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            launchBtn.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(0x44FFFFFF), btnGrad, null));
+        } else {
+            launchBtn.setBackground(btnGrad);
+        }
+        launchBtn.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, utils.FixDP(46)));
+
+        launchBtn.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(80).start();
+                triggerHaptic(20);
+            } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(120).start();
+            }
+            return false;
+        });
+        launchBtn.setOnClickListener(onLaunchClick);
+
+        gameCard.addView(launchBtn);
+        return gameCard;
+    }
+
+    private String findInstalledPackage(String[] candidates) {
+        if (context == null || candidates == null) {
+            return null;
+        }
+        android.content.pm.PackageManager pm = context.getPackageManager();
+        for (String pkg : candidates) {
+            try {
+                pm.getPackageInfo(pkg, 0);
+                return pkg;
+            } catch (Exception ignored) {}
+            try {
+                if (pm.getLaunchIntentForPackage(pkg) != null) {
+                    return pkg;
+                }
+            } catch (Exception ignored) {}
+        }
+        return null;
+    }
+
+    private void launchSelectedGame(String pkg, String displayName) {
+        if (pkg == null || pkg.trim().isEmpty()) {
+            triggerHaptic(45);
+            showToast(displayName + " not installed on this device!");
+            return;
+        }
+
+        triggerHaptic(50);
+        Menu.selectedTargetPackage = pkg;
+        if (!isMenuStarted) {
+            isMenuStarted = true;
+            new Menu(context, 1);
+        }
+
+        try {
+            Intent launchIntent = context.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (launchIntent != null) {
+                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(launchIntent);
+                return;
+            }
+        } catch (Exception ignored) {}
+
+        String[] fallbackActivities = new String[] {
+                pkg + ".FFMainActivity",
+                "com.dts.freefiremax.FFMainActivity",
+                "com.dts.freefireth.FFMainActivity",
+                "com.epicgames.ue4.SplashActivity"
+        };
+        for (String activityName : fallbackActivities) {
+            try {
+                Intent fallback = new Intent(Intent.ACTION_MAIN);
+                fallback.addCategory(Intent.CATEGORY_LAUNCHER);
+                fallback.setClassName(pkg, activityName);
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(fallback);
+                return;
+            } catch (Exception ignored) {}
+        }
+
+        showToast("Unable to launch " + displayName + ".");
     }
 
     private void setStatus(String message, int color, boolean showProgress) {

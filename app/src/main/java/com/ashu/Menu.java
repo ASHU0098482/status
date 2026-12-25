@@ -45,6 +45,7 @@ public class Menu {
 
     public static native void Init();
 
+    public static String selectedTargetPackage = "com.dts.freefiremax";
     private String target = "com.dts.freefiremax";
     private int injectType;
 
@@ -115,6 +116,7 @@ public class Menu {
         context = globContext;
         utils = new Utils(context);
         injectType = glob_injectType;
+        target = selectedTargetPackage;
         if (context != null) {
             String saved = context.getSharedPreferences("ASHUPrefs", Context.MODE_PRIVATE)
                     .getString("saved_license", "");
